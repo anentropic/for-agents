@@ -418,18 +418,62 @@ def fmt_of(path: pathlib.Path) -> str:
     return "md"
 
 
+def _yaml_scalar(text: str) -> str:
+    """A one-line YAML scalar: quotes removed, or a trailing ` # comment` dropped."""
+    text = text.strip()
+    m = re.match(r"\"([^\"]*)\"|'([^']*)'", text)
+    if m:
+        return m.group(1) if m.group(1) is not None else m.group(2)
+    return re.sub(r"\s+#.*$", "", text).strip()
+
+
 def protected_terms(root: pathlib.Path) -> list[str]:
-    """Every canonical form and variant in .doc-writer/terminology.yaml (no YAML library needed)."""
+    """Every canonical form and variant in .doc-writer/terminology.yaml.
+
+    The scanner uses only the standard library, so this reads the part of YAML the Doc Editor
+    writes, line by line: `canonical: <scalar>`, and `variants:` as a flow list (`["a", b]`,
+    which may wrap) or a block list (`- a` lines under it). A `variants:` value in any other
+    form raises ValueError, so a term is never dropped without a word.
+    """
     p = root / ".doc-writer" / "terminology.yaml"
     if not p.is_file():
         return []
-    raw = p.read_text(encoding="utf-8")
+    lines = p.read_text(encoding="utf-8").splitlines()
     terms: set[str] = set()
-    for m in re.finditer(r"^\s*-?\s*canonical:\s*(\"[^\"]*\"|'[^']*'|[^\n#]+)", raw, flags=re.M):
-        terms.add(m.group(1).strip().strip("\"'"))
-    for m in re.finditer(r"^\s*variants:\s*\[(.*?)\]", raw, flags=re.M | re.S):
-        for v in re.findall(r"\"([^\"]+)\"|'([^']+)'|([^,\s][^,]*)", m.group(1)):
-            terms.add(next(x for x in v if x).strip())
+    i = 0
+    while i < len(lines):
+        lineno = i + 1
+        m = re.match(r"^\s*(?:-\s+)?(canonical|variants):(.*)$", lines[i])
+        i += 1
+        if not m:
+            continue
+        key, value = m.group(1), m.group(2)
+        if key == "canonical":
+            terms.add(_yaml_scalar(value))
+            continue
+        value = re.sub(r"\s+#.*$", "", value).strip()
+        if value.startswith("["):
+            while "]" not in value and i < len(lines):
+                value += " " + lines[i].strip()
+                i += 1
+            if "]" not in value:
+                raise ValueError(f"terminology.yaml line {lineno}: unclosed variants list")
+            inner = value[1 : value.rindex("]")]
+            for v in re.findall(r"\"([^\"]+)\"|'([^']+)'|([^,\s][^,]*)", inner):
+                terms.add(next(x for x in v if x).strip())
+        elif value == "":
+            key_col = m.start(1)
+            while i < len(lines):
+                item = re.match(r"^(\s*)-\s+(.*)$", lines[i])
+                if not item or len(item.group(1)) < key_col:
+                    break
+                terms.add(_yaml_scalar(item.group(2)))
+                i += 1
+        else:
+            raise ValueError(
+                f"terminology.yaml line {lineno}: variants must be a list, "
+                f"as [a, b] or as '- a' lines, not {value!r}"
+            )
     # a term is worth masking only if it has more than one word part (single words are
     # rarely flagged, and masking common words would hide real problems)
     return sorted((t for t in terms if t and re.search(r"[\s-]", t)), key=len, reverse=True)

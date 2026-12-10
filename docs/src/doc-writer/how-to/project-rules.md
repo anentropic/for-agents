@@ -85,6 +85,10 @@ To fix a term:
 Only list your project's fixed names. Ordinary English synonyms, such as "use" and "utilize", are
 not terms and the Editor ignores them.
 
+Write `variants` as a list, either `["a", "b"]` on one line or one `- a` line per variant under
+it. The deslop scanner reads the file without a YAML library, so it stops with an error naming
+the line if `variants` holds anything else.
+
 ## When the agents pick up your changes
 
 There is no reload step. Each agent reads these files when it starts:

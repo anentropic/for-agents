@@ -4,7 +4,8 @@ Ten patterns, adapted from Ohad Ravid's
 [The Big List of Slop](https://ohadravid.github.io/posts/2026-11-list-of-slop/). The names and
 the default severities follow the article; the descriptions and examples here are written for
 review across languages. The short examples are invented and only illustrate a shape. Judge
-the code in front of you by what it does, not by whether it looks like an example.
+the code in front of you by what it does, not by whether it looks like an example. Two more
+kinds of slop that the article doesn't list are at the end, under "Beyond the catalogue".
 
 Tests are code. Every pattern can appear in test code as well as production code; two of them
 (Paranoia-Driven Tests, Insanity-Driven Tests) are about what a test chooses to assert.
@@ -71,8 +72,14 @@ was built for. A setup function that builds a dependency the code under test sto
 A test whose only assertion is that the façade returns something non-null. A refactor that
 changed a type's fields but left the helpers that built the old ones.
 
-**Not slop when** the façade is the real public entry point and its callers depend on it as an
-API.
+Test callers don't count as uses. A helper whose only callers are its own tests is dead code
+with a test suite. Modules exposed only for testing (a `Private` submodule, an `internal`
+export, a test-only re-export) are not public API. Warning suppression (blanket
+`allow(dead_code)`, `-warn-error -A`, leading underscores to silence unused warnings) is a
+common reason such code survives; mention it when it is.
+
+**Not slop when** the façade is the real, documented public entry point and outside callers
+depend on it as an API.
 
 **Treatment.** Follow the chain: for each step the façade performs, check that something still
 needs its result. Remove the steps, and then the façade, that only exist to support each
@@ -89,10 +96,20 @@ They assert the absence of arbitrary values, inequality to arbitrary values, or 
 inputs the type system or the caller already rules out. They pass forever and protect
 nothing; when they do fail, it is because of an unrelated change.
 
+The same goes for weak positive checks on a function with a known answer: a range, a prefix,
+a constructor shape, a type, or "is not null" where the exact value could be asserted. These
+are the most harmful form, because they look like coverage. A range check on a deterministic
+conversion will pass a wrong formula.
+
 **How it shows up.** `assert result != <some literal>`. `assert "<arbitrary string>" not in
 output`. A mock asserted as not called when nothing could have called it. A test that a function
 rejects an input of the wrong type in a statically typed language. A sequence of assertions
-that one valid result isn't each of several invalid ones.
+that one valid result isn't each of several invalid ones. A check that the value lies in
+0..255, starts with an escape prefix, or is the right variant, when the exact value is known.
+A check that a function returns a function, or that a freshly built object is an instance of
+its class. A negative assertion straight after an exact one that already implies it. A test
+whose name promises a property ("no node is created", "the scopes don't clobber each other")
+that its assertions never look at.
 
 **Not slop when** the absence is the behaviour: a regression test for a bug that once leaked a
 secret into output, a check that a filtered value really is filtered, a test that a
@@ -101,9 +118,10 @@ wrong cause. Ask what bug the test would catch. If the answer is concrete (often
 docstring names it), keep it. A test that pins a third-party behaviour the code relies on, so
 the suite notices if that behaviour changes, is also deliberate.
 
-**Treatment.** Delete the assertion, or the test if nothing is left. Where a negative check
-is standing in for a missing positive one, replace it with an exact assertion on the expected
-value.
+**Treatment.** Delete the assertion, or the test if nothing is left. Where a negative or weak
+check is standing in for a missing exact one, replace it with an exact assertion on the
+expected value. Say so if the exact assertion would fail today: the weak check may be hiding
+a real bug, which raises the finding's severity.
 
 ---
 
@@ -119,7 +137,9 @@ behaviour changed or not. These are change-detector tests.
 **How it shows up.** Asserting on log messages or log levels. Asserting a metric or timer was
 recorded with a value above zero. Asserting the exact sequence of calls on several mocks.
 Snapshotting internal structures that aren't part of any output. A test whose assertions read
-like the function body in order.
+like the function body in order. A test that computes the expected value with the code's own
+logic (sorts with the implementation's sort key, then asserts the result equals that sort)
+instead of stating the answer. Assertions on internal counters or private state.
 
 **Not slop when** the log line, metric or call is the contract: an audit log required by
 policy, a metric that alerts depend on, a protocol whose message order matters. Then test it
@@ -142,7 +162,12 @@ checking, and once callers read keys from it, it can't be removed.
 **How it shows up.** A function that returns its real result plus a dict of "stats" or
 "metadata". A parameter named `extra`, `context`, `options` or `meta` that is a loose map in a
 codebase that otherwise uses typed records. Stringly keyed lookups (`result["took_ms"]`) right
-next to typed field access. A new optional `dict` field added to a typed model for one caller.
+next to typed field access. A new optional `dict` field added to a typed model for one caller. Two typed relatives
+count too: a module-level registry keyed by object identity (a weak map or set that records
+a fact about a value outside its type), and a typed value built or patched through
+string-keyed maps of its own field names, so a renamed field silently drops data. A port or
+interface whose return type is a loose map, with each implementation filling different keys,
+is the same pattern at an API boundary.
 
 **Not slop when** the data really is open-ended (user-defined attributes, pass-through headers,
 plugin configuration) and the code treats it as opaque.
@@ -150,7 +175,8 @@ plugin configuration) and the code treats it as opaque.
 **Treatment.** Decide whether the data matters. If it does, give it a typed home: a field,
 a record, a variant, a separate return value with a name. If it doesn't, remove it. Flag this
 one even when the rest of the change looks fine; it is the pattern most likely to become
-permanent.
+permanent. Lower the severity when tests pin every key (a round-trip property test, say),
+but still report it.
 
 ---
 
@@ -247,3 +273,25 @@ the call sites before reporting this one.
 
 **Treatment.** Inline it. Keep the name only if it clarifies a step, as a comment or a plain
 variable.
+
+---
+
+## Beyond the catalogue
+
+Two kinds of slop are not in the article but turn up in almost every codebase that has had a
+lot of generated code. Report them under their own names, at low or medium severity, after
+the catalogue findings.
+
+**Parallel implementation.** A second, often slightly different, copy of something the
+codebase already has: a helper re-implemented in another file, a scanner or parser next to the
+shared one, a test fixture copied into each test file, a value the serialiser already
+produces written out again by hand. The copies drift apart, and the drift is where the bugs
+are. Treatment: call the existing one, and say which copy is canonical if they already
+disagree.
+
+**Process residue in comments.** Comments and docstrings that record how the code came to be
+rather than what it does: planning or review IDs, phase names, "until plan X lands", incident
+history, or claims that were true when written and are now false ("not yet implemented",
+"the only caller"). Stale comments are the worse case, because readers trust them. Treatment:
+delete the history, fix or delete the stale claim, and keep only what a reader of the current
+code needs. Leave a comment that explains a non-obvious *why*, even when it cites an issue.

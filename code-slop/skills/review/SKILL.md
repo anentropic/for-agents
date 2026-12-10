@@ -32,8 +32,10 @@ disposable only if nothing else calls it, and a façade is load-bearing only if 
 supports is still needed. Search the codebase before claiming something has one caller or
 no purpose.
 
-For a large scope (more than a few thousand lines), say so and review it in parts, most
-recently changed first, rather than skimming the whole.
+For a large scope (more than a few thousand lines), say so and review it in parts rather than
+skimming the whole: one directory or a few related files at a time, most recently changed
+first where git history is available. Parts means splitting the work, not reading less: read
+each part fully.
 
 ## 2. Read the catalogue
 
@@ -60,8 +62,10 @@ a language with a strong type system and one without. Recommend the treatment th
 language in front of you.
 
 Only report what you would defend in review. Leave out style preferences that no pattern
-covers, and leave out correctness bugs unless they come from a slop pattern (the regex that
-mis-parses a quoted string is in scope; an off-by-one in a loop is not).
+covers. Report a correctness bug as a finding only when it comes from a slop pattern (the regex
+that mis-parses a quoted string, the range-checked test that hides a wrong formula). Other bugs
+you happen to see go in a short "Seen in passing" list at the end, one line each, so they are
+not lost.
 
 ## 4. Report
 
@@ -81,7 +85,8 @@ Group findings by severity, highest first. For each:
 format's parser, make the extra dict a typed field or drop it, rename A to B.>
 ```
 
-Severity is about cost if the code stays, not about how sloppy it looks:
+Severity is about cost if the code stays, not about how sloppy it looks. Code that only tests
+run is usually one step lower than the same shape in production code, unless it hides a bug.
 
 - **high:** will cause or hide bugs, or will spread because other code will build on it (a
   side-channel dict that callers start depending on, a hand-rolled parser on untrusted input,
@@ -92,7 +97,8 @@ Severity is about cost if the code stays, not about how sloppy it looks:
   abbreviation).
 
 Start from the catalogue's default severity and move it up or down for the case in front of
-you. Use **confidence** for how sure you are it is slop at all; mark it low when the answer
+you. A weak test that hides a real bug is high whatever its pattern's default; a risky shape
+that tests already pin down can drop a step. Use **confidence** for how sure you are it is slop at all; mark it low when the answer
 depends on intent you can't see, and say what would settle it.
 
 End the report with:
@@ -101,6 +107,7 @@ End the report with:
 - **Possible design issues:** if several findings share a root cause (for example, a
   hand-rolled parser and a side-channel dict that both exist because a data type is missing a
   field), say so once. Fixing the root cause usually removes the symptoms.
+- **Seen in passing:** correctness bugs outside the catalogue, one line each, if any.
 - If you found nothing worth reporting, say so plainly. Don't pad the report.
 
 Then stop. If the user asks you to apply treatments, do it as a separate step, one finding at

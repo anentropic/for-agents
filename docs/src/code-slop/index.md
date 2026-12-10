@@ -49,6 +49,11 @@ checked against the rest of the codebase before they are reported.
 | Parsing XML with Regexes | medium | Regexes and string surgery on structured formats |
 | Disposable Reusable Closure, Struct or Interface | medium | Abstractions built for reuse and used once |
 
+It also reports two kinds of slop the article doesn't list: **parallel implementations** (a
+second, drifting copy of a helper, scanner or fixture the codebase already has) and **process
+residue in comments** (planning IDs, history and stale claims). These come after the catalogue
+findings.
+
 The full descriptions are in the plugin's
 [pattern catalogue](https://github.com/anentropic/for-agents/blob/main/code-slop/skills/review/references/patterns.md).
 
@@ -57,7 +62,8 @@ The full descriptions are in the plugin's
 Findings are grouped by severity. Each one names the pattern, the location, a severity (the
 cost if the code stays) and a confidence (how sure the review is that it is slop at all),
 followed by a short explanation and a specific treatment. The report ends with counts and,
-where several findings share a root cause, a note on the design issue behind them.
+where several findings share a root cause, a note on the design issue behind them. Correctness
+bugs outside the catalogue that the review notices along the way are listed briefly at the end.
 
 The review never edits files. Most treatments are deletions, and that call stays with you. Ask
 Claude to apply a finding afterwards if you agree with it.

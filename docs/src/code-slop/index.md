@@ -17,7 +17,7 @@ The ten patterns it looks for, and their treatments, are adapted from Ohad Ravid
 ```text
 /code-slop:review              # the current branch's changes against its base
 /code-slop:review src/foo/     # a file or directory
-/code-slop:review main..HEAD   # a git range
+/code-slop:review main...HEAD  # a git range
 ```
 
 Claude can also start the review itself when you ask it to check a change for slop.

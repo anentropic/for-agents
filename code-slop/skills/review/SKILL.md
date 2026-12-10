@@ -2,7 +2,7 @@
 name: code-slop:review
 description: Review code, tests included, for slop (code that is statistically likely but adds no value), such as one-off abstractions, checks that restate what was just done, tests that pin implementation details, untyped side-channel dicts and hand-rolled parsing. Reports each finding with a severity and a suggested treatment, and edits nothing. Use when asked to review a diff, PR, file or directory for slop or AI-generated cruft.
 allowed-tools: Read, Glob, Grep, Bash
-argument-hint: "[path, git range or PR diff; defaults to the current branch's changes]"
+argument-hint: "[path, commit, git range or PR number; defaults to the current branch's changes]"
 ---
 
 # Code slop review
@@ -21,10 +21,25 @@ looks obvious: most treatments are deletions, and deleting code is the author's 
 Use `$ARGUMENTS` if given:
 
 - **A path** (file or directory): review the code there.
-- **A git range** (`main..HEAD`, a commit): review the lines that range adds or changes.
-- **Nothing:** review the current branch's changes against its base. Find the base with
-  `git merge-base HEAD origin/main` (or the repository's default branch), then
-  `git diff <base>...HEAD`, plus uncommitted changes from `git diff HEAD`.
+- **A commit:** review that commit's change with `git show <commit>`. Not `git diff <commit>`,
+  which compares it with the working tree and pulls in every later change.
+- **A git range:** use three dots, `git diff A...B`, which diffs from the merge base. A
+  two-dot range given by the user (`main..HEAD`) is read as `main...HEAD`; otherwise changes
+  made on `main` after the branch point show up as if the branch had made them.
+- **A pull request** (a number or URL): `gh pr diff <n>`. If `gh` isn't available, ask for a
+  branch or range instead.
+- **Nothing:** review the current branch's work.
+  1. Find the base branch: `git symbolic-ref --short refs/remotes/origin/HEAD` (for example
+     `origin/main`). If that fails, try `origin/main`, `origin/master`, then local `main` or
+     `master`. If none exists, ask the user for a base or a path.
+  2. Review `git diff $(git merge-base HEAD <base>)...HEAD`, plus uncommitted changes from
+     `git diff HEAD`, plus untracked files from `git ls-files --others --exclude-standard`,
+     read in full. New files that haven't been added yet are often the main new code.
+  3. If all three are empty (for example, you are on the up-to-date base branch), say so and
+     ask for a path or range. Don't report "nothing found".
+
+If an argument is ambiguous (a bare word could be a path or a commit), check which exists and
+say which reading you took.
 
 When reviewing a diff, judge the changed code, but read enough of the surrounding code to
 judge it fairly. Several patterns are only visible in context: a "reusable" helper is

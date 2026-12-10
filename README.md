@@ -24,7 +24,7 @@ are described by what they do rather than by syntax, so the review works in any 
 ```
 /code-slop:review              # the current branch's changes
 /code-slop:review src/foo/     # a file or directory
-/code-slop:review main..HEAD   # a git range
+/code-slop:review main...HEAD  # a git range
 ```
 
 The pattern catalogue is adapted from Ohad Ravid's

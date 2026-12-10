@@ -1,0 +1,11 @@
+{
+  "name": "code-slop",
+  "version": "0.1.0",
+  "description": "Reviews code, tests included, for slop: code that is statistically likely but adds no value. Reports findings with a severity and a suggested treatment, and leaves the edits to you.",
+  "author": {
+    "name": "Anentropic"
+  },
+  "homepage": "https://github.com/anentropic/for-agents",
+  "repository": "https://github.com/anentropic/for-agents",
+  "license": "MIT"
+}

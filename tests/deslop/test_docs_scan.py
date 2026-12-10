@@ -296,6 +296,32 @@ class ProtectedTerms(TempDir):
         terms = docs_scan.protected_terms(self.tmp)
         self.assertEqual(sorted(terms), ["belief-holder", "single agent", "single-agent", "world scope"])
 
+    def test_block_form_variants_are_read(self) -> None:
+        write(self.tmp / ".doc-writer", "terminology.yaml", '''
+            project_terms:
+              - canonical: "single-agent"
+                variants:
+                  - single agent
+                  - 'belief-holder'  # a comment
+                source: "docs"
+              - variants:
+                - "multi agent"
+                canonical: multi-agent
+            ''')
+        terms = docs_scan.protected_terms(self.tmp)
+        self.assertEqual(
+            sorted(terms), ["belief-holder", "multi agent", "multi-agent", "single agent", "single-agent"]
+        )
+
+    def test_unreadable_variants_raise(self) -> None:
+        write(self.tmp / ".doc-writer", "terminology.yaml", '''
+            project_terms:
+              - canonical: "single-agent"
+                variants: single agent
+            ''')
+        with self.assertRaisesRegex(ValueError, "terminology.yaml line 3"):
+            docs_scan.protected_terms(self.tmp)
+
     def test_scan_view_masks_terms_outside_code_only(self) -> None:
         p = write(self.tmp, "page.md", '''
             A single-agent design has one belief-holder in the World Scope.

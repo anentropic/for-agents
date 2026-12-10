@@ -19,3 +19,19 @@ jobs:
 
       - name: Run the deslop tests
         run: python3 -m unittest discover -s tests/deslop -v
+
+  pre-commit:
+    name: Pre-commit hooks (prek)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The hooks in .pre-commit-config.yaml. Until 2026-12 nothing ran them in CI.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      # pipx comes with the runner, so this needs no extra action in actions.lock.
+      - name: Install prek
+        run: pipx install prek
+
+      - name: Run pre-commit hooks
+        run: prek run --all-files --show-diff-on-failure

@@ -8,6 +8,11 @@
       "name": "doc-writer",
       "source": "./doc-writer",
       "description": "AI-powered library documentation generator"
+    },
+    {
+      "name": "code-slop",
+      "source": "./code-slop",
+      "description": "Reviews code and tests for slop patterns and suggests treatments"
     }
   ]
 }

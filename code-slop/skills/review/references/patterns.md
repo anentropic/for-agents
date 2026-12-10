@@ -116,7 +116,10 @@ secret into output, a check that a filtered value really is filtered, a test tha
 side-effecting call is skipped on a dry run, a check that an error message no longer names the
 wrong cause. Ask what bug the test would catch. If the answer is concrete (often a comment or
 docstring names it), keep it. A test that pins a third-party behaviour the code relies on, so
-the suite notices if that behaviour changes, is also deliberate.
+the suite notices if that behaviour changes, is also deliberate. So are invariant checks over
+generated inputs (a property-based test asserting a range or a round-trip for every input),
+and range checks that sit beside exact example assertions. The weak-check rule applies only
+when the weak check is the *only* check on a function with a known answer.
 
 **Treatment.** Delete the assertion, or the test if nothing is left. Where a negative or weak
 check is standing in for a missing exact one, replace it with an exact assertion on the

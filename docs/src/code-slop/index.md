@@ -41,7 +41,7 @@ checked against the rest of the codebase before they are reported.
 | MacGyver Class | high | A half-general primitive cobbled from generic parts |
 | Validate, Don't Parse | low | Re-checking what the code just guaranteed, instead of typing it |
 | Load-bearing Façade | low | A wrapper kept alive only by what it wraps and its own tests |
-| Paranoia-Driven Tests | medium | Asserting things that can't happen |
+| Paranoia-Driven Tests | medium | Asserting things that can't happen, or less than is known |
 | Insanity-Driven Tests | medium | Asserting every log line, metric and call |
 | Sneaky Dict Side Dish | high | An untyped map smuggled into a typed API |
 | Thesaurus-Oriented Naming | medium | Distinctive names where plain ones fit |
